@@ -14,7 +14,7 @@
 
 | 产品名称 | 产品版本 |
 | --- | --- |
-| BoostKit |Kunpeng BoostKit |
+| Kunpeng BoostKit | 26.3.0 |
 
 #### 软件版本配套说明
 
