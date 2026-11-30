@@ -20,12 +20,12 @@
 
 | 特性名称 | 软件类型 | 版本 |
 | --- | --- | --- |
-| Milvus URMA超节点全局分布式图检索 | OS | openEuler 24.03 LTS SP3（ARM64） |
+| Milvus URMA超节点全局分布式图检索 | OS | openEuler 24.03 LTS SP3（ AArch64） |
 | Milvus URMA超节点全局分布式图检索 | Milvus | 3.0.0（改造源码分支`Milvus-3.0.0-develop`） |
 | Milvus URMA超节点全局分布式图检索 | URMA | UMDK-URMA、libummu等与宿主机驱动配套的版本 |
 | Milvus URMA超节点全局分布式图检索 | K3s | v1.31.5+k3s1 |
 | Milvus URMA超节点全局分布式图检索 | Conan | 2.25.1 |
-| Milvus URMA超节点全局分布式图检索 | Go | 1.26.4（Linux ARM64） |
+| Milvus URMA超节点全局分布式图检索 | Go | 1.26.4（Linux  AArch64） |
 | Milvus URMA超节点全局分布式图检索 | CMake | 3.31.12（Linux AArch64） |
 | Milvus URMA超节点全局分布式图检索 | VectorDBBench | 源码Commit：`139f8a3d38fee6d3e8bd62ffbd8ea652b6172108` |
 
@@ -38,7 +38,7 @@
 
 #### 病毒扫描结果
 
-不涉及独立软件安装包发布，不涉及病毒扫描。
+不涉及软件包发布，不涉及病毒扫描。
 
 ### 版本使用注意事项
 
