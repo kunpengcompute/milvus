@@ -60,7 +60,7 @@ This document uses the Kunpeng AArch64 and openEuler 24.03 LTS SP3 environment a
 | OS | openEuler 24.03 LTS SP3 (AArch64) | [openEuler download address](https://repo.huaweicloud.com/openeuler/openEuler-24.03-LTS-SP3/ISO/aarch64/openEuler-24.03-LTS-SP3-everything-aarch64-dvd.iso) |
 | Milvus | Official source code `v3.0.0` | [Milvus v3.0.0](https://github.com/milvus-io/milvus/releases/tag/v3.0.0) |
 | URMA runtime dependencies | UMDK-URMA, libummu, and other components that match the OS and driver | [openEuler software package repository](https://repo.openeuler.org/openEuler-24.03-LTS-SP3/update/aarch64/) |
-| Milvus URMA patch | `0001-milvus-add-urma-global-hnsw-search.patch` | [Patch download address](https://gitcode.com/boostkit/milvus/blob/master/0001-milvus-add-urma-global-hnsw-search.patch) |
+| Milvus URMA patch | `0001-milvus-add-urma-global-hnsw-search.patch` | [Patch download address](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch) |
 | Global HNSW algorithm | `gd-hnsw` version that matches the Milvus URMA patch | [gd-hnsw source code repository](https://gitcode.com/boostkit/gd-hnsw) |
 | Compilation tools | Go, CMake, Conan, Rust, and Milvus dependencies | [Milvus v3.0.0 compilation instructions](https://github.com/milvus-io/milvus/blob/v3.0.0/DEVELOPMENT.md) |
 | Test tool | VectorDBBench and the adaptation provided with this feature | [VectorDBBench source code](https://github.com/zilliztech/VectorDBBench) |
@@ -87,7 +87,7 @@ This feature is integrated into Milvus 3.0.0 in the form of a patch. **The patch
 
 2. Obtain and apply the optimization patch.
 
-   Obtain `0001-milvus-add-urma-global-hnsw-search.patch` from the [BoostKit Milvus repository](https://gitcode.com/boostkit/milvus/blob/master/0001-milvus-add-urma-global-hnsw-search.patch). The following commands assume that the patch has been published in the root directory of the `master` branch and adapted to the official `v3.0.0`.
+   Obtain `0001-milvus-add-urma-global-hnsw-search.patch` from the [BoostKit Milvus repository](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch). The following commands assume that the patch has been published in the root directory of the `master` branch and adapted to the official `v3.0.0`.
 
    ```bash
    cd ~/milvus-urma
