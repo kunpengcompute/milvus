@@ -87,7 +87,7 @@ This feature is integrated into Milvus 3.0.0 in the form of a patch. **The patch
 
 2. Obtain and apply the optimization patch.
 
-   Obtain `0001-milvus-add-urma-global-hnsw-search.patch` from the [BoostKit Milvus repository](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch). The following commands assume that the patch has been published in the root directory of the `master` branch and adapted to the official `v3.0.0`.
+   Obtain `0001-milvus-add-urma-global-hnsw-search.patch` from the [BoostKit Milvus repository](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch). The following commands assume that the patch has been published in the root directory of the `src/milvus-3.0.0/feature-patches` branch and adapted to the official `v3.0.0`.
 
    ```bash
    cd ~/milvus-urma

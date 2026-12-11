@@ -21,9 +21,8 @@
 | 特性名称 | 软件类型 | 版本 |
 | --- | --- | --- |
 | Milvus URMA超节点全局分布式图检索 | OS | openEuler 24.03 LTS SP3（ AArch64） |
-| Milvus URMA超节点全局分布式图检索 | Milvus | 3.0.0（改造源码分支`Milvus-3.0.0-develop`） |
+| Milvus URMA超节点全局分布式图检索 | Milvus | 3.0.0 |
 | Milvus URMA超节点全局分布式图检索 | URMA | UMDK-URMA、libummu等与宿主机驱动配套的版本 |
-| Milvus URMA超节点全局分布式图检索 | K3s | v1.31.5+k3s1 |
 | Milvus URMA超节点全局分布式图检索 | Conan | 2.25.1 |
 | Milvus URMA超节点全局分布式图检索 | Go | 1.26.4（Linux  AArch64） |
 | Milvus URMA超节点全局分布式图检索 | CMake | 3.31.12（Linux AArch64） |
@@ -42,7 +41,7 @@
 
 ### 版本使用注意事项
 
-本特性面向已配置URMA设备及驱动的鲲鹏ARM64服务器环境。Milvus改造版运行镜像需包含对应的URMA运行库，并在K3s中配置设备访问、共享内存及相关运行参数。
+本特性面向已配置URMA设备及驱动的鲲鹏ARM64服务器环境。
 
 ### 版本说明
 

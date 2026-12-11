@@ -85,7 +85,7 @@
 
 2. 获取并应用优化补丁。
 
-   从[BoostKit Milvus仓库](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch)获取`0001-milvus-add-urma-global-hnsw-search.patch`。以下命令以补丁已发布在`master`分支根目录、并适配官方`v3.0.0`为前提。
+   从[BoostKit Milvus仓库](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch)获取`0001-milvus-add-urma-global-hnsw-search.patch`。以下命令以补丁已发布在`src/milvus-3.0.0/feature-patches`目录、并适配官方`v3.0.0`为前提。
 
    ```bash
    cd ~/milvus-urma

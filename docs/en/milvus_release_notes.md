@@ -23,9 +23,8 @@
 | Feature Name | Software | Version |
 | --- | --- | --- |
 | Milvus URMA SuperPoD global distributed graph search | OS | openEuler 24.03 LTS SP3 (AArch64) |
-| Milvus URMA SuperPoD global distributed graph search | Milvus | 3.0.0 (modified source code branch `Milvus-3.0.0-develop`) |
+| Milvus URMA SuperPoD global distributed graph search | Milvus | 3.0.0 |
 | Milvus URMA SuperPoD global distributed graph search | URMA | UMDK-URMA, libummu, and other versions that match the host driver |
-| Milvus URMA SuperPoD global distributed graph search | K3s | v1.31.5+k3s1 |
 | Milvus URMA SuperPoD global distributed graph search | Conan | 2.25.1 |
 | Milvus URMA SuperPoD global distributed graph search | Go | 1.26.4 (Linux AArch64) |
 | Milvus URMA SuperPoD global distributed graph search | CMake | 3.31.12 (Linux AArch64) |
@@ -44,7 +43,7 @@ Virus scanning is not involved because no software package is released.
 
 ### Important Notes
 
-This feature is intended for Kunpeng AArch64 server environments where URMA devices and drivers have been configured. The modified Milvus runtime image must contain the corresponding URMA runtime libraries. Device access, shared memory, and related runtime parameters must be configured in K3s.
+This feature is intended for Kunpeng AArch64 server environments where URMA devices and drivers have been configured. 
 
 ### Release Notes
 
