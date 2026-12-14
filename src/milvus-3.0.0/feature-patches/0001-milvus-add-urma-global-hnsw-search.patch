@@ -1,3 +1,11 @@
+From 6e66c75c86172bbaa8300fa06519c09e403e28a3 Mon Sep 17 00:00:00 2001
+From: Milvus URMA Delivery <urma-delivery@localhost>
+Date: Mon, 14 Dec 2026 14:55:43 +0800
+Subject: [PATCH] Milvus 3.0.0 URMA delivery
+
+Native base: f46a0328558be155d11266a1a2b90602ccc9b366
+URMA source updates: ab7a91ecc8238463b86a2264173597d13df264d8
+
 diff --git a/.gitignore b/.gitignore
 index 9300a7a94322670a91b542ffc600cb2e0ac2b250..857e1c4fa6d4c3ef27ba5d2b53c630cb1233c6fb 100644
 --- a/.gitignore
@@ -72,10 +80,10 @@ index 0000000000000000000000000000000000000000..768b94aaa3ec7624cd21162edf3527a4
 +}
 diff --git a/cmd/tools/ub_inject/main.go b/cmd/tools/ub_inject/main.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a8f57ffef7b63e1c8afeb122317db6f27fc6114
+index 0000000000000000000000000000000000000000..e87431e2cff7676a8ee5f126665c0b7a21e75fdf
 --- /dev/null
 +++ b/cmd/tools/ub_inject/main.go
-@@ -0,0 +1,410 @@
+@@ -0,0 +1,423 @@
 +// ub_inject: inject externally-built UB_HNSW index metadata into etcd.
 +// Path B - Step1: field-index + 8 segment-index (Finished) so QueryNode can
 +// load the pre-built faiss files as a UBHNSWIndex.
@@ -430,6 +438,19 @@ index 0000000000000000000000000000000000000000..9a8f57ffef7b63e1c8afeb122317db6f
 +		for _, v := range parseCSVInts(*segChansCSV) {
 +			segmentChans = append(segmentChans, int32(v))
 +		}
++	}
++
++	if len(segmentIDs) == 0 {
++		fmt.Fprintln(os.Stderr, "segment-ids must not be empty")
++		os.Exit(1)
++	}
++	if *mode == "v1" && (len(segmentIDs) > len(buildIDs) || len(segmentIDs) > len(fileKeys)) {
++		fmt.Fprintln(os.Stderr, "v1 segment-ids exceed available build IDs or file keys")
++		os.Exit(1)
++	}
++	if *mode == "v2" && *segChansCSV != "" && len(segmentChans) != len(segmentIDs) {
++		fmt.Fprintln(os.Stderr, "v2 segment-chans must match segment-ids")
++		os.Exit(1)
 +	}
 +
 +	switch *mode {
@@ -4050,7 +4071,7 @@ index 4476c65cfcd72adf6529bc531f86490a76dd7332..e5aa4a31c23de526882c138768b60fcd
  
  using IndexCreatorBasePtr = std::unique_ptr<IndexCreatorBase>;
 diff --git a/internal/core/src/indexbuilder/VecIndexCreator.cpp b/internal/core/src/indexbuilder/VecIndexCreator.cpp
-index bd83ada327d34eba654c337face6e5f37bf00192..c629ec04290ac7205359652ba9c1a10288a78082 100644
+index bd83ada327d34eba654c337face6e5f37bf00192..ce03b28e070b8328949e0b125da77e1006d62521 100644
 --- a/internal/core/src/indexbuilder/VecIndexCreator.cpp
 +++ b/internal/core/src/indexbuilder/VecIndexCreator.cpp
 @@ -55,6 +55,11 @@ VecIndexCreator::VecIndexCreator(
@@ -4065,7 +4086,16 @@ index bd83ada327d34eba654c337face6e5f37bf00192..c629ec04290ac7205359652ba9c1a102
      index_ = index::IndexFactory::GetInstance().CreateIndex(
          index_info, file_manager_context);
      AssertInfo(index_ != nullptr,
-@@ -87,11 +92,18 @@ VecIndexCreator::Build(const milvus::DatasetPtr& dataset,
+@@ -70,6 +75,8 @@ void
+ VecIndexCreator::Build(const milvus::DatasetPtr& dataset,
+                        const bool* valid_data,
+                        const int64_t valid_data_len) {
++    AssertInfo(index_ != nullptr,
++               "VecIndexCreator::Build(Dataset): index_ is null");
+     if (valid_data && valid_data_len > 0) {
+         auto vec_index = dynamic_cast<index::VectorIndex*>(index_.get());
+         AssertInfo(vec_index != nullptr, "failed to cast index to VectorIndex");
+@@ -87,16 +94,25 @@ VecIndexCreator::Build(const milvus::DatasetPtr& dataset,
  
  void
  VecIndexCreator::Build() {
@@ -4084,7 +4114,23 @@ index bd83ada327d34eba654c337face6e5f37bf00192..c629ec04290ac7205359652ba9c1a102
      return index_->Serialize(config_);
  }
  
-@@ -114,12 +126,43 @@ VecIndexCreator::Query(const milvus::DatasetPtr& dataset,
+ void
+ VecIndexCreator::Load(const milvus::BinarySet& binary_set) {
++    AssertInfo(index_ != nullptr,
++               "VecIndexCreator::Load: index_ is null");
+     index_->Load(binary_set, config_);
+ }
+ 
+@@ -106,6 +122,8 @@ VecIndexCreator::Query(const milvus::DatasetPtr& dataset,
+                        const BitsetView& bitset,
+                        milvus::OpContext* op_context) {
+     auto vector_index = dynamic_cast<index::VectorIndex*>(index_.get());
++    AssertInfo(vector_index != nullptr,
++               "VecIndexCreator::Query: index_ is not a VectorIndex");
+     auto search_result = std::make_unique<SearchResult>();
+     vector_index->Query(
+         dataset, search_info, bitset, op_context, *search_result);
+@@ -114,12 +132,43 @@ VecIndexCreator::Query(const milvus::DatasetPtr& dataset,
  
  index::IndexStatsPtr
  VecIndexCreator::Upload() {
@@ -7208,10 +7254,10 @@ index 0000000000000000000000000000000000000000..8b90f08969f69d31d8524abdb718d4c5
 +}  // namespace milvus::storage
 diff --git a/internal/core/src/storage/UrmaResourceLifecycle.cpp b/internal/core/src/storage/UrmaResourceLifecycle.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..dfd90f01fde47dac350e3bb4726cdf1915d08155
+index 0000000000000000000000000000000000000000..73da168b6af19d4a7aecb404daa060e3279d9076
 --- /dev/null
 +++ b/internal/core/src/storage/UrmaResourceLifecycle.cpp
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,121 @@
 +// Licensed to the LF AI & Data foundation under one
 +// or more contributor license agreements. See the NOTICE file
 +// distributed with this work for additional information
@@ -7225,6 +7271,10 @@ index 0000000000000000000000000000000000000000..dfd90f01fde47dac350e3bb4726cdf19
 +#include "storage/UrmaResourceLifecycle.h"
 +
 +#include <algorithm>
++
++#ifdef MILVUS_ENABLE_URMA
++#include "urma_api.h"
++#endif
 +
 +namespace milvus::storage {
 +
@@ -7275,6 +7325,14 @@ index 0000000000000000000000000000000000000000..dfd90f01fde47dac350e3bb4726cdf19
 +    jfs_ = api.CreateJfs(context, send_jfc_, config);
 +    if (jfs_ == nullptr) {
 +        Release(api);
++#ifdef MILVUS_ENABLE_URMA
++        if (config.transport_mode != URMA_TM_RM) {
++            return Fail(
++                error,
++                "urma_create_jfs failed. "
++                "queryNode.urma.transportMode only supports rm");
++        }
++#endif
 +        return Fail(error, "urma_create_jfs failed");
 +    }
 +    jetty_ = api.CreateJetty(
@@ -37843,6 +37901,27 @@ index 0000000000000000000000000000000000000000..840490d0ce314af5001db0e806854b4c
 +    }
 +  ]
 +}
+diff --git a/internal/core/unittest/CMakeLists.txt b/internal/core/unittest/CMakeLists.txt
+index e6151a46d7c75cfcc1868e1d2b8f97f5c17e9769..090ad627756b4569bc262bb6d594169771030281 100644
+--- a/internal/core/unittest/CMakeLists.txt
++++ b/internal/core/unittest/CMakeLists.txt
+@@ -161,6 +161,16 @@ set_target_properties(all_tests PROPERTIES
+ 
+ install(TARGETS all_tests DESTINATION unittest)
+ 
++if (LINUX AND ENABLE_URMA)
++    # Keep the test's URMA symbol interposition isolated from all_tests.
++    add_executable(urma_manager_transport_mode_test
++        ub_alignment/urma/manager_transport_mode_test.cpp)
++    target_include_directories(urma_manager_transport_mode_test PRIVATE ${URMA_INCLUDE_DIR})
++    target_link_libraries(urma_manager_transport_mode_test
++        GTest::gtest_main milvus_core milvus_conan_deps)
++    install(TARGETS urma_manager_transport_mode_test DESTINATION unittest)
++endif()
++
+ add_subdirectory(test_json_stats)
+ 
+ # bitset unit test
 diff --git a/internal/core/unittest/ub_alignment/README.md b/internal/core/unittest/ub_alignment/README.md
 new file mode 100644
 index 0000000000000000000000000000000000000000..066a08b8aa8ef371029e7c722913ec3226c81189
@@ -45657,6 +45736,171 @@ index 0000000000000000000000000000000000000000..a2562302361808412684dd5a1977f62e
 +  EXPECT_EQ(provider.forbidden_calls, 0U);
 +}
 +}  // namespace hnsw_urma
+diff --git a/internal/core/unittest/ub_alignment/urma/manager_transport_mode_test.cpp b/internal/core/unittest/ub_alignment/urma/manager_transport_mode_test.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..2bb39adb1c11e23cec0a44fb427aba280b2aeec8
+--- /dev/null
++++ b/internal/core/unittest/ub_alignment/urma/manager_transport_mode_test.cpp
+@@ -0,0 +1,159 @@
++// Licensed to the LF AI & Data foundation under one
++// or more contributor license agreements. See the NOTICE file
++// distributed with this work for additional information
++// regarding copyright ownership. The ASF licenses this file
++// to you under the Apache License, Version 2.0 (the
++// "License"); you may not use this file except in compliance
++// with the License. You may obtain a copy of the License at
++//
++//     http://www.apache.org/licenses/LICENSE-2.0
++
++#include <cstdlib>
++
++#include <gtest/gtest.h>
++#include <urma_api.h>
++
++#include "common/EasyAssert.h"
++#include "storage/UrmaManager.h"
++
++namespace {
++
++struct Provider {
++    urma_device_t device{};
++    urma_device_t* devices[1]{&device};
++    urma_eid_info_t eid{};
++    urma_context_t context{};
++    urma_jfc_t jfc{};
++    urma_jfr_t jfr{};
++    urma_jfs_t jfs{};
++    urma_jetty_t jetty{};
++    bool fail_jfs = false;
++    int init_calls = 0;
++    int jfs_calls = 0;
++    int jetty_calls = 0;
++    int context_deletes = 0;
++    urma_transport_mode_t jfs_mode{};
++} provider;
++
++class UrmaManagerTransportModeTest : public testing::Test {
++ protected:
++    void SetUp() override {
++        provider.fail_jfs = false;
++        provider.init_calls = 0;
++        provider.jfs_calls = 0;
++        provider.jetty_calls = 0;
++        provider.context_deletes = 0;
++    }
++
++    void TearDown() override {
++        milvus::storage::UrmaManager::GetInstance().Release();
++    }
++
++    CStatus Init(const char* mode) {
++        milvus::storage::UrmaConfig config{};
++        config.enabled = true;
++        config.transport_mode = mode;
++        milvus::storage::UrmaEndpoint endpoint{};
++        return milvus::storage::UrmaManager::GetInstance().Init(
++            config, &endpoint);
++    }
++
++    void ExpectJfsFailure(const char* mode,
++                          urma_transport_mode_t expected,
++                          const char* expected_error) {
++        const auto status = Init(mode);
++        EXPECT_EQ(status.error_code, milvus::UnexpectedError);
++        EXPECT_STREQ(status.error_msg, expected_error);
++        std::free(const_cast<char*>(status.error_msg));
++        EXPECT_EQ(provider.jfs_calls, 1);
++        EXPECT_EQ(provider.jfs_mode, expected);
++        EXPECT_EQ(provider.jetty_calls, 0);
++        EXPECT_EQ(provider.context_deletes, 1);
++    }
++};
++
++TEST_F(UrmaManagerTransportModeTest, ReturnsCompatibilityHintOnRcJfsFailure) {
++    provider.fail_jfs = true;
++    ExpectJfsFailure(
++        "rc",
++        URMA_TM_RC,
++        "urma_create_jfs failed. queryNode.urma.transportMode only supports rm");
++}
++
++TEST_F(UrmaManagerTransportModeTest, InitializesRmSuccessfully) {
++    EXPECT_EQ(Init("rm").error_code, 0);
++    EXPECT_EQ(provider.jfs_calls, 1);
++    EXPECT_EQ(provider.jfs_mode, URMA_TM_RM);
++    EXPECT_EQ(provider.jetty_calls, 1);
++}
++
++TEST_F(UrmaManagerTransportModeTest, PreservesUnrelatedRmJfsFailure) {
++    provider.fail_jfs = true;
++    ExpectJfsFailure("rm", URMA_TM_RM, "urma_create_jfs failed");
++}
++
++TEST_F(UrmaManagerTransportModeTest, RejectsInvalidModeBeforeUrmaInit) {
++    const auto status = Init("invalid");
++    EXPECT_EQ(status.error_code, milvus::ConfigInvalid);
++    EXPECT_STREQ(status.error_msg, "unsupported URMA transport mode: invalid");
++    std::free(const_cast<char*>(status.error_msg));
++    EXPECT_EQ(provider.init_calls, 0);
++}
++
++}  // namespace
++
++// Interpose only the URMA calls reached by these initialization cases.
++extern "C" {
++urma_status_t urma_init(urma_init_attr_t*) {
++    ++provider.init_calls;
++    return URMA_SUCCESS;
++}
++urma_status_t urma_uninit() { return URMA_SUCCESS; }
++urma_device_t** urma_get_device_list(int* count) {
++    *count = 1;
++    return provider.devices;
++}
++void urma_free_device_list(urma_device_t**) {}
++urma_status_t urma_query_device(urma_device_t*, urma_device_attr_t* attr) {
++    attr->dev_cap.max_jfc_depth = 1024;
++    attr->dev_cap.max_jfs_depth = 1024;
++    attr->dev_cap.max_jfr_depth = 1024;
++    attr->dev_cap.trans_mode = URMA_TM_RC | URMA_TM_RM;
++    return URMA_SUCCESS;
++}
++urma_eid_info_t* urma_get_eid_list(urma_device_t*, uint32_t* count) {
++    *count = 1;
++    return &provider.eid;
++}
++void urma_free_eid_list(urma_eid_info_t*) {}
++urma_context_t* urma_create_context(urma_device_t*, uint32_t) {
++    return &provider.context;
++}
++urma_status_t urma_delete_context(urma_context_t*) {
++    ++provider.context_deletes;
++    return URMA_SUCCESS;
++}
++urma_jfc_t* urma_create_jfc(urma_context_t*, urma_jfc_cfg_t*) {
++    return &provider.jfc;
++}
++urma_jfr_t* urma_create_jfr(urma_context_t*, urma_jfr_cfg_t*) {
++    return &provider.jfr;
++}
++urma_jfs_t* urma_create_jfs(urma_context_t*, urma_jfs_cfg_t* config) {
++    ++provider.jfs_calls;
++    provider.jfs_mode = config->trans_mode;
++    if (provider.fail_jfs) {
++        return nullptr;
++    }
++    return &provider.jfs;
++}
++urma_jetty_t* urma_create_jetty(urma_context_t*, urma_jetty_cfg_t*) {
++    ++provider.jetty_calls;
++    return &provider.jetty;
++}
++int urma_poll_jfc(urma_jfc_t*, int, urma_cr_t*) { return 0; }
++urma_status_t urma_delete_jfc(urma_jfc_t*) { return URMA_SUCCESS; }
++urma_status_t urma_delete_jfr(urma_jfr_t*) { return URMA_SUCCESS; }
++urma_status_t urma_delete_jfs(urma_jfs_t*) { return URMA_SUCCESS; }
++urma_status_t urma_delete_jetty(urma_jetty_t*) { return URMA_SUCCESS; }
++}
 diff --git a/internal/core/unittest/ub_alignment/verify_source.py b/internal/core/unittest/ub_alignment/verify_source.py
 new file mode 100644
 index 0000000000000000000000000000000000000000..b704d0dc6e839bd93d3308a20321b4bfa649a56c
@@ -48279,10 +48523,10 @@ index 9d42a959a9d3c09ef5db2f66117767992873e130..667138510935407d38f3fa9bf76dc291
  	segment *SegmentInfo, schema *schemapb.CollectionSchema, indexType string, field *schemapb.FieldSchema,
 diff --git a/internal/datacoord/ubindex/shard_plan.go b/internal/datacoord/ubindex/shard_plan.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..411c5c280da2c8a174b758cc19e0ef4280b86bf4
+index 0000000000000000000000000000000000000000..a6f958edbf8c8a2d95dfad48815aca1f478f0a0a
 --- /dev/null
 +++ b/internal/datacoord/ubindex/shard_plan.go
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,196 @@
 +package ubindex
 +
 +import (
@@ -48351,6 +48595,9 @@ index 0000000000000000000000000000000000000000..411c5c280da2c8a174b758cc19e0ef42
 +	}
 +	if shardCount == 0 || uint64(shardCount) > totalRows {
 +		return nil, fmt.Errorf("invalid shard count %d for %d rows", shardCount, totalRows)
++	}
++	if uint64(shardCount) > uint64(^uint(0)>>1) {
++		return nil, fmt.Errorf("global shard count %d exceeds platform int range", shardCount)
 +	}
 +	ordered := append([]NodeSlot(nil), candidates...)
 +	for i := 1; i < len(ordered); i++ {
@@ -54919,7 +55166,7 @@ index 0000000000000000000000000000000000000000..cd4b7deee741fdcc9a57aa066ed20ca1
 +	}
 +}
 diff --git a/internal/querynodev2/server.go b/internal/querynodev2/server.go
-index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a475ee2e94 100644
+index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..d9f7be90f797a3acc0f776ea22b5609b73d8309d 100644
 --- a/internal/querynodev2/server.go
 +++ b/internal/querynodev2/server.go
 @@ -19,6 +19,7 @@ package querynodev2
@@ -54964,7 +55211,7 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
  	"github.com/milvus-io/milvus/pkg/v3/common"
  	"github.com/milvus-io/milvus/pkg/v3/config"
  	"github.com/milvus-io/milvus/pkg/v3/metrics"
-@@ -133,175 +141,2726 @@ type QueryNode struct {
+@@ -133,175 +141,2723 @@ type QueryNode struct {
  
  	chunkManager storage.ChunkManager
  
@@ -55569,7 +55816,9 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
 +		resource.QueueEntrySize = metadata.QueueEntrySize
 +	}
 +	if err := node.urmaResources.Publish(ctx, resource, *node.session.LeaseID); err != nil {
-+		_ = initcore.UnregisterUrmaLocalSegment(segmentID, version)
++		if cleanupErr := initcore.UnregisterUrmaLocalSegment(segmentID, version); cleanupErr != nil {
++			return errors.Join(err, merr.Wrapf(cleanupErr, "rollback URMA local registration %s", segmentID))
++		}
 +		return err
 +	}
 +	return nil
@@ -56971,11 +57220,6 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
 +		// normally own the late-mailbox upgrade is gone.
 +		node.startUrmaPushdownRetry(collectionID)
 +	}
-+	if !initcore.UbRpcDistanceReady() {
-+		// This enable was taken over by a search, so the eager loop that would
-+		// normally own the late-mailbox upgrade is gone.
-+		node.startUrmaPushdownRetry(collectionID)
-+	}
 +	return nil
 +}
 +
@@ -57818,7 +58062,7 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
  }
  
  func (node *QueryNode) registerMetricsRequest() {
-@@ -396,7 +2955,7 @@ func (node *QueryNode) Init() error {
+@@ -396,7 +2952,7 @@ func (node *QueryNode) Init() error {
  				}
  			}
  
@@ -57827,7 +58071,7 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
  				return grpcquerynodeclient.NewClient(node.ctx, addr, nodeID)
  			})
  		})
-@@ -412,12 +2971,52 @@ func (node *QueryNode) Init() error {
+@@ -412,12 +2968,52 @@ func (node *QueryNode) Init() error {
  
  		fileresource.InitManager(node.chunkManager, fileresource.ParseMode(paramtable.Get().CommonCfg.QNFileResourceMode.GetValue()))
  
@@ -57880,7 +58124,7 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
  		node.RegisterSegcoreConfigWatcher()
  
  		cleanupOrphanedSpilloverFiles(node.GetNodeID())
-@@ -541,6 +3140,9 @@ func (node *QueryNode) Stop() error {
+@@ -541,6 +3137,9 @@ func (node *QueryNode) Stop() error {
  			node.pipelineManager.Close()
  		}
  
@@ -57891,7 +58135,7 @@ index c2b44b23a76722cdc5ce968ad35d8ff8ca37a36e..ec2a09a7b300722a42e240e8666ee0a4
  			node.session.Stop()
  		}
 diff --git a/internal/querynodev2/services.go b/internal/querynodev2/services.go
-index 2cce0f2a5256839ddb905f461810a0684d3eba92..9816dea8e1759b4accdd9ce6aa5c3040e71656f7 100644
+index 2cce0f2a5256839ddb905f461810a0684d3eba92..d707365ab126a78f31367b427eae4af0bfdfbcb4 100644
 --- a/internal/querynodev2/services.go
 +++ b/internal/querynodev2/services.go
 @@ -37,6 +37,7 @@ import (
@@ -58063,7 +58307,7 @@ index 2cce0f2a5256839ddb905f461810a0684d3eba92..9816dea8e1759b4accdd9ce6aa5c3040
 +                               return resp, nil
 +                       }
 +                       log.Debug(ctx, "SearchSegments UB RunSearchAsWorker OK",
-+                               mlog.Int("nq", len(results[0].GetResultData().GetScores())/int(req.GetReq().GetTopk())))
++                               mlog.Int64("nq", results[0].GetNumQueries()))
 +                       return results[0], nil
 +               }
 +               // No global graph here: the delegator path is the only one that can run
@@ -58087,7 +58331,7 @@ index 2cce0f2a5256839ddb905f461810a0684d3eba92..9816dea8e1759b4accdd9ce6aa5c3040
 +			log.Warn(ctx, "SearchSegments UB RunSearchAsWorker failed, falling back to native", mlog.Err(err))
 +		} else if len(results) > 0 {
 +			log.Debug(ctx, "SearchSegments UB RunSearchAsWorker OK",
-+				mlog.Int("nq", len(results[0].GetResultData().GetScores())/int(req.GetReq().GetTopk())))
++				mlog.Int64("nq", results[0].GetNumQueries()))
 +			return results[0], nil
 +		} else if ub.GlobalIndexRequired() {
 +                       return nil, merr.WrapErrServiceInternalMsg("global URMA search returned no result")
@@ -66627,7 +66871,7 @@ index 0000000000000000000000000000000000000000..7753f8b0bce994f5f1f990a6ab060165
 +}
 diff --git a/internal/util/initcore/urma_layout.go b/internal/util/initcore/urma_layout.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b6eaeebcf7d4a24d72cbb2f4f7b8ce918f35bec
+index 0000000000000000000000000000000000000000..4d179352ce1ca3427dda50a76330e27c60f18db9
 --- /dev/null
 +++ b/internal/util/initcore/urma_layout.go
 @@ -0,0 +1,68 @@
@@ -66694,7 +66938,7 @@ index 0000000000000000000000000000000000000000..4b6eaeebcf7d4a24d72cbb2f4f7b8ce9
 +		return nil, err
 +	}
 +	defer C.FreeUrmaIndexLayoutBuffer(&output)
-+	if output.data == nil || output.length == 0 || output.length > C.uint64_t(math.MaxInt) {
++	if output.data == nil || output.length == 0 || output.length > C.uint64_t(math.MaxInt) || output.length > C.uint64_t(math.MaxInt32) {
 +		return nil, fmt.Errorf("URMA index layout serialization returned invalid output")
 +	}
 +	return C.GoBytes(unsafe.Pointer(output.data), C.int(output.length)), nil
@@ -67690,10 +67934,10 @@ index 0000000000000000000000000000000000000000..f70aac878d920d4fe90f3a70e8c5fba1
 +}
 diff --git a/internal/util/urma/discovery.go b/internal/util/urma/discovery.go
 new file mode 100644
-index 0000000000000000000000000000000000000000..273950b53758551e984a273d8f6168369b4cf035
+index 0000000000000000000000000000000000000000..51a9464d4bc4191c8476b185b08c92b3049d5960
 --- /dev/null
 +++ b/internal/util/urma/discovery.go
-@@ -0,0 +1,383 @@
+@@ -0,0 +1,387 @@
 +// Licensed to the LF AI & Data foundation under one
 +// or more contributor license agreements. See the NOTICE file
 +// distributed with this work for additional information
@@ -67870,6 +68114,7 @@ index 0000000000000000000000000000000000000000..273950b53758551e984a273d8f616836
 +}
 +
 +func (d *EtcdEndpointDirectory) Watch(ctx context.Context, revision int64) <-chan WatchResponse {
++	ctx, cancel := context.WithCancel(ctx)
 +	output := make(chan WatchResponse, 16)
 +	input := d.client.Watch(ctx, d.prefix,
 +		clientv3.WithPrefix(),
@@ -67877,6 +68122,7 @@ index 0000000000000000000000000000000000000000..273950b53758551e984a273d8f616836
 +		clientv3.WithRev(revision),
 +	)
 +	go func() {
++		defer cancel()
 +		defer close(output)
 +		for response := range input {
 +			if err := response.Err(); err != nil {
@@ -68031,7 +68277,8 @@ index 0000000000000000000000000000000000000000..273950b53758551e984a273d8f616836
 +		}
 +
 +		watchFailed := false
-+		for response := range d.directory.Watch(ctx, revision+1) {
++		watchCtx, cancelWatch := context.WithCancel(ctx)
++		for response := range d.directory.Watch(watchCtx, revision+1) {
 +			if response.Err != nil {
 +				err = response.Err
 +				watchFailed = true
@@ -68054,6 +68301,7 @@ index 0000000000000000000000000000000000000000..273950b53758551e984a273d8f616836
 +				mlog.Strings("upsertedNodeIDs", upserted),
 +				mlog.Strings("deletedNodeIDs", deleted))
 +		}
++		cancelWatch()
 +		if ctx.Err() != nil {
 +			return
 +		}
@@ -79309,7 +79557,7 @@ index eaa7de30e0b722b8d1bd56aefa6cdb29b4fe0450..aaa07c02418b886978cfa26288a67c8d
  # Install a conan pre_build hook that sets LD_LIBRARY_PATH (Linux) or
  # DYLD_LIBRARY_PATH (macOS) before each package build. This ensures that
 diff --git a/scripts/core_build.sh b/scripts/core_build.sh
-index c34e76d0f213e3cf4503c3500765b821a1853141..dbc3d9b4f7591184057430a884253025ecd6ac8b 100644
+index c34e76d0f213e3cf4503c3500765b821a1853141..dbc3d9b4f7591184057430a884253025ecd6ac8b 100755
 --- a/scripts/core_build.sh
 +++ b/scripts/core_build.sh
 @@ -107,6 +107,7 @@ if [[ "$(uname)" == "Darwin" ]]; then
@@ -79388,3 +79636,6 @@ index 0000000000000000000000000000000000000000..6c30076611037e9402974a99763bec96
 +
 +#关掉：
 +#for port in 9101 9102 9103 9104 9105; do       pid=$(ss -tlnp | grep ":$port " | grep -oP 'pid=\K[0-9]+' | head -1);       [ -n "$pid" ] && kill $pid;   done
+-- 
+2.33.0
+
