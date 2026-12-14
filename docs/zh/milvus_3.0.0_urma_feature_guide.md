@@ -58,7 +58,7 @@
 | 操作系统 | openEuler 24.03 LTS SP3（AArch64） | [openEuler下载地址](https://repo.huaweicloud.com/openeuler/openEuler-24.03-LTS-SP3/ISO/aarch64/openEuler-24.03-LTS-SP3-everything-aarch64-dvd.iso) |
 | Milvus | 官方源码`v3.0.0` | [Milvus v3.0.0](https://github.com/milvus-io/milvus/releases/tag/v3.0.0) |
 | URMA运行依赖 | 与操作系统、驱动匹配的UMDK-URMA及libummu等 | [openEuler软件包仓库](https://repo.openeuler.org/openEuler-24.03-LTS-SP3/update/aarch64/) |
-| Milvus URMA补丁 | `0001-milvus-add-urma-global-hnsw-search.patch` | [补丁获取地址](https://gitcode.com/boostkit/milvus/blob/master/0001-milvus-add-urma-global-hnsw-search.patch) |
+| Milvus URMA补丁 | `0001-milvus-add-urma-global-hnsw-search.patch` | [补丁获取地址](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch) |
 | 全局HNSW算法 | 与Milvus URMA补丁匹配的`gd-hnsw`版本 | [gd-hnsw源码仓库](https://gitcode.com/boostkit/gd-hnsw) |
 | 编译工具 | Go、CMake、Conan、Rust及Milvus依赖 | [Milvus v3.0.0编译说明](https://github.com/milvus-io/milvus/blob/v3.0.0/DEVELOPMENT.md) |
 | 测试工具 | VectorDBBench及本特性配套适配 | [VectorDBBench源码](https://github.com/zilliztech/VectorDBBench) |
@@ -85,7 +85,7 @@
 
 2. 获取并应用优化补丁。
 
-   从[BoostKit Milvus仓库](https://gitcode.com/boostkit/milvus/blob/master/0001-milvus-add-urma-global-hnsw-search.patch)获取`0001-milvus-add-urma-global-hnsw-search.patch`。以下命令以补丁已发布在`master`分支根目录、并适配官方`v3.0.0`为前提。
+   从[BoostKit Milvus仓库](https://gitcode.com/boostkit/milvus/blob/master/src/milvus-3.0.0/feature-patches/0001-milvus-add-urma-global-hnsw-search.patch)获取`0001-milvus-add-urma-global-hnsw-search.patch`。以下命令以补丁已发布在`src/milvus-3.0.0/feature-patches`目录、并适配官方`v3.0.0`为前提。
 
    ```bash
    cd ~/milvus-urma
