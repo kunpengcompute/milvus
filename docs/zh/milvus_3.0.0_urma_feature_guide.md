@@ -129,7 +129,7 @@
       SOURCE=~/milvus-urma/gd-hnsw/gd_hnsw_urma
 
       # 确认算法工程目录及构建文件存在
-      test -f "$SOURCE/CMakeLists.txt" || exit 1
+      ls -lh "$SOURCE/CMakeLists.txt"
 
       # 先检查将被替换的文件
       rsync -av --delete --dry-run --exclude='.git' \
@@ -158,6 +158,10 @@
    ls -lh internal/core/output/lib/libmilvus_core.so
    ```
 
+   > **说明：** 本项目相关代码由华为开发并贡献至上游开源社区仓库。项目使用的安全编译脚本由开源社区提供和维护，非华为开发或维护。安全编译脚本的实现逻辑、编译规则及后续更新维护由开源社区负责。
+   >
+   > 用户在代码编译构建时，推荐启用安全编译选项（如栈保护、ASLR、RELRO、NX等）进行构建，以规避缓冲区溢出、代码注入等安全风险。默认构建脚本仅用于基础验证，不保证满足所有场景的安全合规要求。
+
    Milvus构建系统将编译集成在`internal/core/thirdparty/ub_hnsw`目录下的算法源码，并生成Milvus可执行程序及相关运行库。编译完成后，可按照“配置说明”开启URMA全局索引检索功能。
 
 5. 使用VectorDBBench测试。
@@ -184,7 +188,7 @@
 |---|---|---|
 | 编译阶段 | `ENABLE_URMA=ON` | 在应用URMA补丁并集成`gd-hnsw`源码后，编译URMA相关程序和运行库。 |
 | 运行阶段 | `queryNode.urma.globalIndex.enabled: true` | 启用全局索引检索路径及配套URMA/UB运行时；还需要本地URMA资源和远端通信可用。 |
-| 索引创建阶段 | `global_index_shard_count=32` | 由VectorDBBench通过索引创建请求传入，表示全局HNSW图的目标Shard数量；不是`milvus.yaml`字段。 |
+| 索引创建阶段 | `global_index_shard_count=32` | 由VectorDBBench通过索引创建请求传入，表示全局HNSW图的目标Shard数量；不是`milvus.yaml`字段。构建索引必须显式指定`global_index_shard_count`参数，用于设置全局HNSW索引的分片数量。 |
 
 **关键参数的配置建议**如下：
 
