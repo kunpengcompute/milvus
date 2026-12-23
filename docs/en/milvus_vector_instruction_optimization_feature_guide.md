@@ -1,19 +1,21 @@
 # Milvus Vector Instruction Optimization Feature Guide
 
-## Feature Description<a name="EN-US_TOPIC_0000002547526621"></a>
+<!-- md-trans-meta sourceCommit=5dcd6d1f091e2701c3a564ab390b92e97bffc9f6 translatedAt=2026-12-10T07:18:10.744Z pushedAt=2026-12-18T10:39:48.882Z nl=2 -->
 
-This document describes the principles, installation, and usage of the vector instruction optimization feature of the Milvus database.
+This document introduces the vector instruction optimization feature. The feature integrates SVE+PF optimization into the open-source Milvus database in the form of a patch file. It accelerates query efficiency while ensuring a high recall rate. This document is intended for users who use the Milvus database on Kunpeng processors and the openEuler OS.
+
+## Feature Description<a name="EN-US_TOPIC_0000002547526621"></a>
 
 Milvus is an industry-leading vector database with high performance and scalability. It provides powerful data modeling functions. When the Hierarchical Navigable Small World (HNSW) or Scalable Nearest Neighbors (ScaNN) algorithm is used to test the GIST dataset on Milvus, it is found that the hotspot function for calculating the similarity between two vectors accounts for nearly 90% of the CPU usage. Therefore, optimizing this hotspot function is expected to greatly improve the database performance. For such operations that involve a large quantity of loops and simple mathematical calculations, using the Scalable Vector Extension (SVE) instructions and the prefetch (PF) can be effective in acceleration.
 
 - SVE is an instruction extension developed by Arm to improve the performance of computing-intensive applications using vectorization. Different from the NEON instructions, SVE is scalable in that the length of the vector register is not limited by a fixed length and can be scaled as required. SVE also introduces vector predicate operations, allowing some elements to be computed in the same vector operation. Such flexibility improves code portability and efficiency.
-- PF is a technology used to enhance the computer system performance by reducing the idle time of a processor when it waits for memory data. By loading data to the cache in advance, PE can significantly lower the memory access latency and improve the overall system performance.
+- PF is a technology used to enhance the computer system performance by reducing the idle time of a processor when it waits for memory data. By loading data to the cache in advance, PF can significantly lower the memory access latency and improve the overall system performance.
 
 SVE and PF together implement the vector instruction optimization feature of the Milvus database. The Milvus-HNSW algorithm improves queries per second (QPS) performance by 20% on the ANN-Benchmarks GIST dataset with a recall value greater than 0.99 and the configuration of 16 vCPUs and 64 GB memory. The Milvus-ScaNN algorithm also improves QPS performance by 20% on the ANN-Benchmarks GIST dataset with a recall value greater than 0.95.
 
 ## Environment Requirements<a name="EN-US_TOPIC_0000002516126710"></a>
 
-This document provides guidance based on the Kunpeng server and openEuler OS. Before performing operations, ensure that your hardware and software meet the requirements.
+This document provides guidance based on the Kunpeng processor and openEuler OS. Before performing operations, ensure that your hardware and software meet the requirements.
 
 **Table 1** Hardware requirement<a id="hardware-requirement"></a>
 
@@ -25,15 +27,15 @@ This document provides guidance based on the Kunpeng server and openEuler OS. Be
 
 |Item|Version|How to Obtain|
 |--|--|--|
-|OS|openEuler 22.03 LTS SP3|[Link](https://www.openeuler.org/en/download/archive/detail/?version=openEuler%252022.03%2520LTS%2520SP3)|
-|OS|openEuler 22.03 LTS SP4|[Link](https://www.openeuler.org/en/download/archive/detail/?version=openEuler%252022.03%2520LTS%2520SP4)|
-|Milvus|2.4.5|[Link](https://gitee.com/milvus-io/milvus/)|
+|OS|openEuler 22.03 LTS SP3|[openEuler 22.03 LTS SP3 download page](https://www.openeuler.org/en/download/archive/detail/?version=openEuler%252022.03%2520LTS%2520SP3)|
+|OS|openEuler 22.03 LTS SP4|[openEuler 22.03 LTS SP4 download page](https://www.openeuler.org/en/download/archive/detail/?version=openEuler%252022.03%2520LTS%2520SP4)|
+|Milvus|2.4.5|[Milvus code repository](https://gitee.com/milvus-io/milvus/)|
 |GCC|10.3.1|Delivered with openEuler 22.03 LTS SP3 and openEuler 22.03 LTS SP4.|
-|Patch file|0001-hnsw-scann-sve-pf.patch|[Link](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.0.RC1.hnsw_scann_sve_pf/0001-hnsw-scann-sve-pf.patch)|
+|Patch file|0001-hnsw-scann-sve-pf.patch|[0001-hnsw-scann-sve-pf.patch download link](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.0.RC1.hnsw_scann_sve_pf/0001-hnsw-scann-sve-pf.patch)|
 
 ## Configuration Before Installation<a name="EN-US_TOPIC_0000002515966788" id="configuration-before-installation"></a>
 
-The optimization feature has been written into the patch file. After the patch file is applied to the source code, the feature is ready for use.
+The optimization feature has been written into the patch file. After the patch file is applied to the source code, you can use the feature.
 
 **Using SVE to Accelerate Vector Computing<a name="section69055571702"></a>**
 
@@ -51,7 +53,7 @@ lscpu
 
 If the `Flags` line in the command output contains `sve`, the CPU supports SVE instruction optimization.
 
-```txt
+```output
 Architecture:           aarch64
   CPU op-mode(s):       64-bit
   Byte Order:           Little Endian
@@ -59,7 +61,7 @@ CPU(s):                 320
   On-line CPU(s) list:  0-319
 Vendor ID:              HiSilicon
   BIOS Vendor ID:       HiSilicon
-  BIOS Model name:      Kunpeng 920
+  BIOS Model name:      Kunpeng 920 7285Z
   Model:                0
   Thread(s) per core:   2
   Core(s) per socket:   80
@@ -112,13 +114,13 @@ The following describes the implementation of the prefetch instruction in C++.
 
 In this feature, the prefetch instruction is added before the SVE load instruction to combine the two optimization methods.
 
-![](figures/en-us_image_0000002547526625.png)
+![Implementation diagram of using the prefetch instruction in combination with the SVE load instruction, with the prefetch instruction added before the SVE load instruction](figures/en-us_image_0000002547526625.png)
 
 ## Feature Installation and Usage<a name="EN-US_TOPIC_0000002547526623"></a>
 
 The acceleration feature of the Milvus database is mainly applied to the HNSW and ScaNN index algorithms. The optimization feature is provided in the form of a patch file. After Milvus is compiled, apply the patch file to the Knowhere source code, and then perform compilation again to use the optimization feature. This patch is developed for Milvus 2.4.5.
 
->![](public_sys-resources/icon-note.gif) **NOTE:**
+>![](public_sys-resources/icon-note.gif) **NOTE:** 
 >The open-source Milvus source code does not include the index-related component Knowhere. You need to pull the Knowhere source code during Milvus compilation and integrate it into the database. This feature is used to optimize the index query and its patch file is added to the Knowhere source code. Therefore, Milvus needs to be compiled twice. The first compilation is to obtain the Knowhere source code. After the patch file is loaded into Knowhere, the second compilation is performed to enable the optimization feature.
 >In addition, you are advised to enable the BIOS prefetch function in advance, which can be combined with the software prefetch in the patch file. Through modifying the prefetch step, the performance can be further improved. For details, see [Configuration Before Installation](#configuration-before-installation).
 
@@ -153,14 +155,14 @@ The acceleration feature of the Milvus database is mainly applied to the HNSW an
 
     If SVE-related information is returned, the acceleration feature is enabled successfully.
 
-    ```txt
+    ```output
     GNU C++17 10.3.1 -march=armv8-a+sve -mlittle-endian -mabi=lp64 -g -O3 -O3 -std=gnu++17 -std=gnu++17 -std=gnu++17 -fopenmp -fPIC
     ```
 
 6. Use the ANN-Benchmarks GIST dataset for tests and obtain the performance improvement before and after the optimization feature is enabled. See [**Figure 1**](#performance-comparison-before-and-after-optimization). After the Milvus vector instruction optimization feature is enabled, the QPS can be improved by 20% for Milvus. For details about the test procedure, see [Milvus ANN-Benchmarks Test Guide](https://www.hikunpeng.com/document/detail/en/kunpengdbs/testguide/tstg/kunpeng_ann_marks_001.html).
 
     **Figure 1** Performance comparison before and after optimization<a name="fig78861413814"></a><a id="performance-comparison-before-and-after-optimization"></a><br>
-    ![](figures/performance_comparison_vec_instr.png "Performance comparison before and after optimization")
+    ![Bar chart comparing query performance before and after the optimization feature is enabled, showing that QPS with the feature enabled is significantly higher than that with the feature disabled](figures/performance_comparison_vec_instr.png)
 
 ## Acronyms and Abbreviations<a name="EN-US_TOPIC_0000002515966786"></a>
 
@@ -170,3 +172,9 @@ The acceleration feature of the Milvus database is mainly applied to the HNSW an
 |NEON|Advanced SIMD (Single Instruction Multiple Data)|
 |PF|Prefetch|
 |QPS|queries per second|
+
+## Change History
+
+|Version | Date | Description |
+| --------| -------- | -------- |
+|01| 2025-03-30 | This is the first official release. |

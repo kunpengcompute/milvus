@@ -1,5 +1,9 @@
 # Milvus KScaNN Optimization Feature Guide
 
+<!-- md-trans-meta sourceCommit=6b0a646b196959ff34750a274a451b5e9f2fe0a0 translatedAt=2026-12-10T07:19:29.524Z pushedAt=2026-12-18T10:39:47.386Z nl=2 -->
+
+This document describes the Milvus KScaNN optimization feature. It explains how the KScaNN algorithm is integrated into the open-source Milvus database through patch files to optimize the query performance of ScaNN-type algorithms on Kunpeng processors. It covers the feature principles, verified environment, installation and usage instructions, and parameter configuration. It is intended for users who deploy and use the Milvus vector retrieval service on Kunpeng processors.
+
 ## Feature Description<a name="EN-US_TOPIC_0000002515964590"></a>
 
 ### Introduction<a name="EN-US_TOPIC_0000002515964592"></a>
@@ -8,7 +12,7 @@ The Milvus database supports Scalable Nearest Neighbors (ScaNN). ScaNN is an ope
 
 However, due to the architectural differences of Kunpeng processors, the advantages in hardware-software collaboration of the ScaNN algorithm cannot be fully realized on Kunpeng servers. To address this, the Kunpeng Scalable Nearest Neighbors (KScaNN) optimization feature is introduced to enhance the performance of the ScaNN algorithm on these servers. KScaNN is a vector retrieval algorithm that utilizes inverted indexing and is deeply optimized for the Kunpeng processor architecture in terms of index layout, algorithm flow, and computation flow, with the goal of fully exploiting the processor capabilities. The KScaNN interfaces extend and modify the open-source ScaNN interfaces, offering comprehensive retrieval capabilities comparable to those of open-source ScaNN.
 
-This feature applies KScaNN as patch files to the open-source Milvus database to provide graph index functionality. For details, see [Installation and Usage Description](#installation-and-usage-description).
+This feature applies KScaNN as patch files to the open-source Milvus database to seamlessly provide graph index functionality. For details, see [Installation and Usage Description](#installation-and-usage-description).
 
 ### Principles<a name="EN-US_TOPIC_0000002547524413"></a>
 
@@ -16,7 +20,7 @@ Before each query, Milvus verifies the index algorithm used. This process is per
 
 **Figure 1** Milvus query architecture<a name="fig16106299256"></a><a id="milvus-query-architecture"></a>
 
-![](figures/milvus_query_architecture_kscann.png "Milvus query architecture")
+![Overall query architecture in Milvus: INDEX_NODE verifies the index algorithm; after the verification passes, QUERY_NODE calls the index interface to perform queries.](figures/milvus_query_architecture_kscann.png "Milvus query architecture")
 
 Knowhere is the key component of index algorithms. This component is primarily implemented using C++. It links to core index algorithms (such as Faiss and HNSW) for invocation via CGO interfaces.
 
@@ -39,19 +43,19 @@ This document provides guidance based on the Kunpeng server and openEuler OS. Be
 
 |Item|Version|How to Obtain|
 |--|--|--|
-|OS|openEuler 22.03 LTS SP3|[Link](https://repo.huaweicloud.com/openeuler/openEuler-22.03-LTS-SP3/ISO/aarch64/openEuler-22.03-LTS-SP3-everything-aarch64-dvd.iso)|
-|OS|openEuler 22.03 LTS SP4|[Link](https://repo.huaweicloud.com/openeuler/openEuler-22.03-LTS-SP4/ISO/aarch64/openEuler-22.03-LTS-SP4-everything-aarch64-dvd.iso)|
-|Milvus|2.4.5|[Link](https://gitee.com/milvus-io/milvus/)|
-|KSL|BoostKit-ksl_2.4.0.zip|Please submit an ISSUE feedback.|
-|KScaNN|BoostKit-SRA_Recall-1.2.0.zip|Please submit an ISSUE feedback.|
-|Patch file|0001-milvus-add-kbest-kscann.patch|[Link](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.1.RC1.kbest_kscann_index/0001-milvus-add-kbest-kscann.patch)|
-|Patch file|0001-knowhere-add-kbest-kscann.patch|[Link](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.1.RC1.kbest_kscann_index/0001-knowhere-add-kbest-kscann.patch)|
+|OS|openEuler 22.03 LTS SP3|[openEuler 22.03 LTS SP3 download page](https://repo.huaweicloud.com/openeuler/openEuler-22.03-LTS-SP3/ISO/aarch64/openEuler-22.03-LTS-SP3-everything-aarch64-dvd.iso)|
+|OS|openEuler 22.03 LTS SP4|[openEuler 22.03 LTS SP4 download page](https://repo.huaweicloud.com/openeuler/openEuler-22.03-LTS-SP4/ISO/aarch64/openEuler-22.03-LTS-SP4-everything-aarch64-dvd.iso)|
+|Milvus|2.4.5|[Milvus source code repository](https://gitee.com/milvus-io/milvus/)|
+|KSL|BoostKit-ksl_2.4.0.zip|Submit an issue feedback.|
+|KScaNN|BoostKit-SRA_Recall-1.2.0.zip|Submit an issue feedback.|
+|Patch file|0001-milvus-add-kbest-kscann.patch|[0001-milvus-add-kbest-kscann.patch download page](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.1.RC1.kbest_kscann_index/0001-milvus-add-kbest-kscann.patch)|
+|Patch file|0001-knowhere-add-kbest-kscann.patch|[0001-knowhere-add-kbest-kscann.patch download page](https://gitee.com/kunpeng_compute/milvus/releases/download/KunpengBoostKit25.1.RC1.kbest_kscann_index/0001-knowhere-add-kbest-kscann.patch)|
 
-## Installation and Usage Description<a name="ZH-CN_TOPIC_0000002547524415"></a>
+## Installation and Usage Description<a name="EN-US_TOPIC_0000002547524415"></a>
 
 The KScaNN optimization feature for the Milvus database is provided as patch files. Before using this feature, install Kunpeng Recall Algorithm Library to ensure that the patch files can be compiled.
 
->![](public_sys-resources/icon-note.gif) **NOTE:**
+>![](public_sys-resources/icon-note.gif) **NOTE:** 
 >The open-source Milvus source code does not include the Knowhere component. You need to pull the Knowhere source code during Milvus compilation and integrate it into the database. This feature is mainly used to optimize the index query and its patch files are added to the Knowhere source code. Therefore, Milvus needs to be compiled twice: The first compilation is to obtain the Knowhere source code, and the second compilation is to enable the optimization feature after the patch files are applied.
 
 1. Download Kunpeng Recall Algorithm Library to the home directory `~`, decompress the package, and install it.
@@ -93,7 +97,7 @@ The KScaNN optimization feature for the Milvus database is provided as patch fil
     git apply --whitespace=nowarn < ~/0001-knowhere-add-kbest-kscann.patch
     ```
 
-6. <a name="li13802146193717" id="li13802146193717"></a>Kunpeng Recall Algorithm Library provides only the dynamic library file of KScaNN. Therefore, you need to generate the dynamic library file `libscann_cc.so` of OpenScann. The procedure is as follows. For details, see [Using SRA_Recall](https://www.hikunpeng.com/document/detail/en/boostsra/krecall/kscann/docs/en/kscann/installation_guide.md#generating-a-full-scann-libraty) in the *Kunpeng Recall Algorithm Library Developer Guide*.
+6. <a name="li13802146193717" id="li13802146193717"></a>Kunpeng Recall Algorithm Library provides only the dynamic library file of KScaNN. Therefore, you need to generate the dynamic library file `libscann_cc.so` of OpenScann. The procedure is as follows. For details, see [Using SRA_Recall](https://www.hikunpeng.com/document/detail/en/boostsra/krecall/kscann/docs/en/kscann/installation_guide.md#generating-a-full-scann-library) in the *Kunpeng Recall Algorithm Library Developer Guide*.
     1. Install the dependency packages.
 
         ```shell
@@ -140,7 +144,7 @@ The KScaNN optimization feature for the Milvus database is provided as patch fil
             sh project.sh -ag
             ```
 
-            >![](public_sys-resources/icon-notice.gif) **NOTICE:**
+            >![](public_sys-resources/icon-notice.gif) **NOTICE:** 
             >If openEuler 22.03 LTS SP4 is used, an lto-wrapper error will be reported if GCC 12 downloaded using Yum is used to compile `libscann_cc.so`. You can change the Yum repository proxy in the `/etc/yum.repos.d/openEuler.repo` file to the Yum repository proxy of openEuler 22.03 LTS SP3 to avoid this issue.
 
     4. Specify the header file path and dynamic library file path of OpenScann.
@@ -150,12 +154,12 @@ The KScaNN optimization feature for the Milvus database is provided as patch fil
         export OPEN_SCANN_INCLUDE=~/OpenScann/kscann/scann/
         ```
 
-        >![](public_sys-resources/icon-notice.gif) **NOTICE:**
+        >![](public_sys-resources/icon-notice.gif) **NOTICE:** 
         >The patch package reads the path specified by `OPEN_SCANN_INCLUDE` and runs a Python file in the directory. Therefore, the last slash (/) in the path cannot be deleted.
 
     5. Switch GCC 12 to GCC 10.3.1 and continue the compilation.
 
-        >![](public_sys-resources/icon-note.gif) **NOTE:**
+        >![](public_sys-resources/icon-note.gif) **NOTE:** 
         >GCC 12 is used to compile `libscann_cc.so` in [6](#li13802146193717) only. In subsequent Milvus compilation, use GCC 10.3.1.
 
 7. Install environment dependencies of Milvus-KScaNN.
@@ -190,16 +194,16 @@ The KScaNN optimization feature for the Milvus database is provided as patch fil
 
     **Figure 1** Performance comparison before and after optimization<a name="fig20889279511"></a><a id="performance-comparison-before-and-after-optimization"></a>
     
-    ![](figures/performance_comparison_kscann.png "Performance comparison before and after optimization")
+    ![Milvus query performance comparison before and after the KScaNN optimization feature is enabled: QPS is significantly higher after the feature is enabled.](figures/performance_comparison_kscann.png "Performance comparison before and after optimization")
 
 ## Configuration Description<a name="EN-US_TOPIC_0000002547604413"></a>
 
 When creating a Milvus collection, you need to specify the dimension of vectors. When the test tool reads the dataset, it loads the dimension. Note that the specified index type is case sensitive. [**Table 1**](#parameter-description) describes related configurations in the `config.yml` configuration file of ANN-Benchmarks.
 
->![](public_sys-resources/icon-notice.gif) **NOTICE:**
+>![](public_sys-resources/icon-notice.gif) **NOTICE:** 
 >You are advised to check log information after starting Milvus and creating indexes. If Milvus repeatedly prints error information in logs, parameter configurations are incorrect. Locate and rectify the faults based on the error information to ensure that queries can be correctly executed.
 
-KScaNN does not provide public APIs; it is an intrusive modification of the open-source ScaNN algorithm with extensions to its open-source interfaces. Therefore, no comprehensive parameter restrictions are implemented on the internal APIs of KScaNN. After Milvus is interconnected with KScaNN, the parameters of open-source APIs are not restricted. You can make adjustments according to actual requirements to achieve better performance.
+KScaNN does not provide public APIs; it is an intrusive modification of the open-source ScaNN algorithm with extensions to its open-source APIs. Therefore, no comprehensive parameter restrictions are implemented on the internal APIs of KScaNN. After Milvus is interconnected with KScaNN, the parameters of open-source APIs are not restricted. You can make adjustments according to actual requirements to achieve better performance.
 
 **Table 1** Parameter description<a id="parameter-description"></a>
 
@@ -220,3 +224,9 @@ KScaNN does not provide public APIs; it is an intrusive modification of the open
 |adp_refined|Number of subspaces that a simple query will search within. Reserved parameter for future use, which is not used in the current version.|Integer; [0, <code>nprobe</code>]|<code>0</code>|The typical value is <code>0</code>. However, the value range is [1, <code>nprobe</code>] for search and recommendation scenarios. In this document, the value range is [0, <code>nprobe</code>]. You may adjust the value as required.|
 |num_thread|Number of threads during query.|Integer; greater than or equal to 1|<code>1</code>|Set it to <code>1</code> unless otherwise specified.|
 |batch_size|Size of the preferred batch during automatic parallel batching.|Integer; greater than or equal to 1|<code>1</code>|Set it to <code>1</code> unless otherwise specified.|
+
+## Change History
+
+|Version | Date | Description |
+| --------| -------- | -------- |
+|01| 2025-06-30 | This is the first official release. |
