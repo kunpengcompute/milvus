@@ -102,7 +102,7 @@ The KBest optimization feature for the Milvus database is provided in the form o
 
 ## Configuration Description<a name="EN-US_TOPIC_0000002515965280"></a>
 
-When creating a collection in Milvus, it is required to specify the vector dimension. The test tool loads the dimension when reading the dataset. However, dimensions supported by KBest are within a range, and the specified index types are case sensitive. [**Table 3**](#parameter-description) describes related configurations in the `config.yml` configuration file of ANN_Benchmarks.
+When creating a collection in Milvus, it is required to specify the vector dimension. The test tool loads the dimension when reading the dataset. However, dimensions supported by KBest are within a range, and the specified index types are case sensitive. [**Table 3**](#parameter-description) describes related configurations in the `config.yml` configuration file of ANN-Benchmarks.
 
 >![](public_sys-resources/icon-notice.gif) **NOTICE:** 
 >After creating an index in Milvus, you are advised to check the logs for error messages. Continuous error message loops indicate misconfigured parameters. Use these error details to diagnose and resolve issues, ensuring that queries run correctly.
